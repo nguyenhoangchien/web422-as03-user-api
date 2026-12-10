@@ -33,6 +33,15 @@ let strategy = new JwtStrategy(jwtOptions, (jwt_payload, next) => {
 passport.use(strategy);
 app.use(passport.initialize());
 
+let dbConnected = false;
+
+app.use((req, res, next) => {
+  if (dbConnected) return next();
+  userService.connect()
+    .then(() => { dbConnected = true; next(); })
+    .catch(err => res.status(500).json({ message: "Unable to connect to DB: " + err }));
+});
+
 app.post("/api/user/register", (req, res) => {
     userService.registerUser(req.body)
     .then((msg) => {
